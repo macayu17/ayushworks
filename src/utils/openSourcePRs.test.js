@@ -28,16 +28,17 @@ describe('open source PR loader', () => {
     vi.restoreAllMocks();
   });
 
-  test('loads contributions from the local API endpoint and caches the response', async () => {
+  test('refreshes contributions from the previous cache version', async () => {
+    localStorage.setItem('portfolio-open-source-contributions-v9', JSON.stringify({ data: [], updatedAt: Date.now() }));
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => apiPayload,
     });
     vi.stubGlobal('fetch', fetchMock);
 
-    const result = await loadOpenSourcePRs({ forceRefresh: true });
+    const result = await loadOpenSourcePRs();
 
-    expect(fetchMock).toHaveBeenCalledWith('/api/open-source?contributions=v9', { cache: 'no-store' });
+    expect(fetchMock).toHaveBeenCalledWith('/api/open-source?contributions=v10', { cache: 'no-store' });
     expect(result).toMatchObject({
       prs: apiPayload.prs,
       fromCache: false,
@@ -52,7 +53,7 @@ describe('open source PR loader', () => {
 
   test('uses a fresh local cache without calling the API', async () => {
     localStorage.setItem(
-      'portfolio-open-source-contributions-v9',
+      'portfolio-open-source-contributions-v10',
       JSON.stringify({ data: apiPayload.prs, updatedAt: Date.now() }),
     );
     const fetchMock = vi.fn();
@@ -67,7 +68,7 @@ describe('open source PR loader', () => {
 
   test('refreshes local contribution data after the 6-hour cache window', async () => {
     localStorage.setItem(
-      'portfolio-open-source-contributions-v9',
+      'portfolio-open-source-contributions-v10',
       JSON.stringify({
         data: [],
         updatedAt: Date.now() - OPEN_SOURCE_CACHE_TTL - 1,
@@ -81,7 +82,7 @@ describe('open source PR loader', () => {
 
     const result = await loadOpenSourcePRs();
 
-    expect(fetchMock).toHaveBeenCalledWith('/api/open-source?contributions=v9', { cache: 'no-store' });
+    expect(fetchMock).toHaveBeenCalledWith('/api/open-source?contributions=v10', { cache: 'no-store' });
     expect(result.prs).toEqual(apiPayload.prs);
     expect(result.fromCache).toBe(false);
   });
@@ -102,7 +103,7 @@ test('shares overlapping API requests and allows another refresh after completio
 });
 
 test('retries after a shared failed request and preserves stale data', async () => {
-  localStorage.setItem('portfolio-open-source-contributions-v9', JSON.stringify({ data: apiPayload.prs, updatedAt: 1 }));
+  localStorage.setItem('portfolio-open-source-contributions-v10', JSON.stringify({ data: apiPayload.prs, updatedAt: 1 }));
   const fetchMock = vi.fn().mockRejectedValueOnce(new Error('offline'))
     .mockResolvedValue({ ok: true, json: async () => apiPayload });
   vi.stubGlobal('fetch', fetchMock);

@@ -14,7 +14,7 @@ export const getOpenSourceMetricCards = (prs = []) => {
 
   return [
     { label: 'Tracked PRs / MRs', value: prs.length },
-    { label: 'Merged', value: mergedCount },
+    { label: 'Merged PRs / MRs', value: mergedCount },
     {
       label: 'Organizations',
       logos: organizations.slice(0, 5).map((name) => ({

@@ -89,7 +89,7 @@ const AnimatedSubtitle = () => {
 };
 
 const Hero = ({ theme, toggleTheme, onOpenCmdk }) => {
-  const [views, setViews] = useState(null);
+  const [views, setViews] = useState(undefined);
   const profileRef = useRef(null);
   const themeMaskId = useId();
 
@@ -106,6 +106,9 @@ const Hero = ({ theme, toggleTheme, onOpenCmdk }) => {
           setViews(nextViews);
         }
       } catch (error) {
+        if (isActive) {
+          setViews(null);
+        }
         console.error('Failed to fetch view count:', error);
       }
     };
@@ -190,8 +193,10 @@ const Hero = ({ theme, toggleTheme, onOpenCmdk }) => {
           <span>Book a call</span>
         </NavLink>
         <div className="hero-views-box">
-          <FiEye className="hero-views-icon" />
-          <span>{typeof views === 'number' ? views.toLocaleString() : '...'}</span>
+          <FiEye className="hero-views-icon" aria-hidden="true" />
+          {views === undefined && <span role="img" aria-label="Loading views">...</span>}
+          {views === null && <span role="img" aria-label="View count unavailable" title="View count unavailable">—</span>}
+          {typeof views === 'number' && <span role="img" aria-label={`${views.toLocaleString()} views`}>{views.toLocaleString()}</span>}
         </div>
       </div>
       <ProfileIntro targetRef={profileRef} />

@@ -3,11 +3,7 @@ const DEV_VIEW_COUNT_SESSION_KEY = 'portfolio-dev-view-count-session';
 const LIVE_VIEW_COUNT_CACHE_KEY = 'portfolio-live-view-count';
 const LIVE_VIEW_COUNT_SESSION_KEY = 'portfolio-live-view-count-session';
 const LIVE_VIEW_COUNT_ENDPOINT = '/api/portfolio-meta';
-const DIRECT_COUNTER_API_BASE_URL = 'https://api.counterapi.dev/v1/macayu17/portfolio';
-const LIVE_VIEW_COUNT_PROVIDER_BASELINE = 269;
-const LIVE_VIEW_COUNT_MANUAL_BASELINE = 389;
-const LIVE_VIEW_COUNT_DISPLAY_OFFSET =
-  LIVE_VIEW_COUNT_MANUAL_BASELINE - (LIVE_VIEW_COUNT_PROVIDER_BASELINE + 1);
+let liveViewCountRequest;
 
 const getStorage = (type) => {
   if (typeof window === 'undefined') {
@@ -78,29 +74,8 @@ const mergeWithCachedCount = (count, cachedCount) => {
   return Math.max(count, cachedCount);
 };
 
-const getDirectCounterUrl = (mode) =>
-  `${DIRECT_COUNTER_API_BASE_URL}${mode === 'increment' ? '/up' : ''}`;
-
-const readCounterValue = (data) => {
-  if (typeof data?.views === 'number') {
-    return Math.max(
-      data.views + LIVE_VIEW_COUNT_DISPLAY_OFFSET,
-      LIVE_VIEW_COUNT_MANUAL_BASELINE,
-    );
-  }
-
-  if (typeof data?.count === 'number') {
-    return Math.max(
-      data.count + LIVE_VIEW_COUNT_DISPLAY_OFFSET,
-      LIVE_VIEW_COUNT_MANUAL_BASELINE,
-    );
-  }
-
-  throw new Error('View count response did not include a numeric count');
-};
-
-const fetchCounterUrl = async (url) => {
-  const response = await fetch(url, {
+const fetchCounterCount = async (mode) => {
+  const response = await fetch(`${LIVE_VIEW_COUNT_ENDPOINT}?mode=${mode}`, {
     cache: 'no-store',
   });
 
@@ -109,15 +84,11 @@ const fetchCounterUrl = async (url) => {
   }
 
   const data = await response.json();
-  return readCounterValue(data);
-};
-
-const fetchCounterCount = async (mode = 'current') => {
-  try {
-    return await fetchCounterUrl(`${LIVE_VIEW_COUNT_ENDPOINT}?mode=${mode}`);
-  } catch {
-    return fetchCounterUrl(getDirectCounterUrl(mode));
+  if (!Number.isSafeInteger(data?.views) || data.views < 0) {
+    throw new Error('View count response did not include a valid count');
   }
+
+  return data.views;
 };
 
 export const getDevelopmentViewCount = () => {
@@ -136,7 +107,7 @@ export const getDevelopmentViewCount = () => {
   return nextCount;
 };
 
-export const getLiveViewCount = async () => {
+const loadLiveViewCount = async () => {
   const localStorage = getStorage('local');
   const sessionStorage = getStorage('session');
   const cachedCount = readSafeLiveCachedCount(localStorage);
@@ -177,6 +148,13 @@ export const getLiveViewCount = async () => {
       throw incrementError;
     }
   }
+};
+
+export const getLiveViewCount = () => {
+  liveViewCountRequest ??= loadLiveViewCount().finally(() => {
+    liveViewCountRequest = undefined;
+  });
+  return liveViewCountRequest;
 };
 
 export const getPortfolioViewCount = ({ isViteDev = false, hostname } = {}) => {

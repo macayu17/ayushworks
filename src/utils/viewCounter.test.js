@@ -18,11 +18,11 @@ describe('live view counter', () => {
     vi.unstubAllGlobals();
   });
 
-  test('falls back to direct CounterAPI when the same-origin API is unavailable', async () => {
+  test('reads the current count from the proxy when an increment fails', async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(jsonResponse({ error: 'Not found' }, false, 404))
-      .mockResolvedValueOnce(jsonResponse({ count: 351 }));
+      .mockResolvedValueOnce(jsonResponse({ views: 470 }));
     vi.stubGlobal('fetch', fetchMock);
 
     await expect(getLiveViewCount()).resolves.toBe(470);
@@ -34,16 +34,28 @@ describe('live view counter', () => {
     );
     expect(fetchMock).toHaveBeenNthCalledWith(
       2,
-      'https://api.counterapi.dev/v1/macayu17/portfolio/up',
+      '/api/portfolio-meta?mode=current',
       { cache: 'no-store' },
     );
   });
 
-  test('applies the manual live counter baseline to provider counts', async () => {
-    const fetchMock = vi.fn().mockResolvedValueOnce(jsonResponse({ views: 269 }));
+  test('shares an increment between concurrent loads and reads on the next load', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(jsonResponse({ views: 390 }))
+      .mockResolvedValueOnce(jsonResponse({ views: 391 }));
     vi.stubGlobal('fetch', fetchMock);
 
-    await expect(getLiveViewCount()).resolves.toBe(389);
+    await expect(Promise.all([getLiveViewCount(), getLiveViewCount()])).resolves.toEqual([390, 390]);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await expect(getLiveViewCount()).resolves.toBe(391);
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/portfolio-meta?mode=current', { cache: 'no-store' });
+  });
+
+  test('uses the cached total when the proxy is unavailable', async () => {
+    localStorage.setItem('portfolio-live-view-count', '470');
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse({}, false, 503)));
+
+    await expect(getLiveViewCount()).resolves.toBe(470);
   });
 
   test('does not use the development counter on production domains even with a dev build flag', () => {
@@ -54,7 +66,7 @@ describe('live view counter', () => {
   });
 
   test('uses the live counter on production domains even with a dev build flag', async () => {
-    const fetchMock = vi.fn().mockResolvedValueOnce(jsonResponse({ views: 270 }));
+    const fetchMock = vi.fn().mockResolvedValueOnce(jsonResponse({ views: 389 }));
     vi.stubGlobal('fetch', fetchMock);
 
     await expect(getPortfolioViewCount({

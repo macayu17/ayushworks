@@ -15,7 +15,7 @@ Open `http://localhost:5173`.
 
 ## Portfolio View Counter
 
-The count lives in one row of a Cloudflare D1 database and is served by `worker/index.js`. The local Vite development server uses a browser-local count.
+The count lives in one row of a Cloudflare D1 database and is served by `worker/index.js`. The local Vite development server uses a browser-local count. The Vercel copy forwards `/api/portfolio-meta` to `ayushh.in` (see `vercel.json`), so both share one count.
 
 ## Deploy
 

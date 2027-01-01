@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/api/portfolio-meta",
+      "destination": "https://ayushh.in/api/portfolio-meta"
+    },
+    {
       "source": "/((?!api/|assets/|favicon\\.png|favicon\\.svg|favicon-32x32\\.png).*)",
       "destination": "/index.html"
     }

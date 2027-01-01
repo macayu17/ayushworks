@@ -1,0 +1,8 @@
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/fonts/*
+  Cache-Control: public, max-age=2592000
+/ProjectPreviews/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/profile.webp
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800

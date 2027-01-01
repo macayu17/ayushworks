@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "lint": "eslint src api lib scripts vite.config.js eslint.config.js",
+    "lint": "eslint src api lib worker scripts vite.config.js eslint.config.js",
     "test": "vitest --run",
     "optimize:images": "node scripts/optimize-images.mjs",
     "preview": "vite preview"

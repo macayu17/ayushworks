@@ -1,11 +1,9 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import openSourceHandler from './api/open-source.js'
-import portfolioMetaHandler from './api/portfolio-meta.js'
 
 const apiRoutes = {
   '/api/open-source': openSourceHandler,
-  '/api/portfolio-meta': portfolioMetaHandler,
 }
 
 const createDevRequest = (request) => {
@@ -54,7 +52,7 @@ export default defineConfig({
   plugins: [react(), localApiPlugin()],
   assetsInclude: ['**/*.glb'],
   test: {
-    include: ['src/**/*.test.{js,jsx}', 'api/**/*.test.js', 'lib/**/*.test.js'],
+    include: ['src/**/*.test.{js,jsx}', 'api/**/*.test.js', 'lib/**/*.test.js', 'worker/**/*.test.js'],
     environment: 'jsdom',
     globals: true,
     setupFiles: './src/test/setup.js',

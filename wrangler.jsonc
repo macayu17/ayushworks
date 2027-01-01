@@ -25,5 +25,16 @@
       "database_name": "portfolio",
       "database_id": "03860056-98be-47df-a396-12ba19666f3d"
     }
+  ],
+  "workers_dev": true,
+  "routes": [
+    {
+      "pattern": "ayushh.in",
+      "custom_domain": true
+    },
+    {
+      "pattern": "www.ayushh.in",
+      "custom_domain": true
+    }
   ]
 }
